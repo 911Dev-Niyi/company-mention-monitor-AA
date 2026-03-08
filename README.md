@@ -11,6 +11,7 @@ This repository contains an asynchronous, event-driven data pipeline that monito
 5. **Robust Error Routing:** The n8n workflow includes a dedicated error-catching branch. If the Gemini API fails (e.g., rate limits, invalid keys), it safely parses the error and updates the Supabase record to `Failed` with a human-readable error message.
 
 ## n8n Workflow Canvas
+<img width="1366" height="627" alt="fluna-take-home-n8nCanvas" src="https://github.com/user-attachments/assets/0e3a1635-e7cd-4548-9db2-db0ac0fe6e5b" />
 
 ## Setup Instructions
 
@@ -71,4 +72,5 @@ Instead of having the Edge Function send the webhook to n8n, I would configure S
 I would add an n8n sub-workflow or loop to handle HTTP 429 (Rate Limit) errors from the Gemini API, implementing exponential backoff before routing the workflow to the Failed state.
 
 ### 3 Handling Large Data Sets (Pagination/Chunking): 
+
 During testing with a popular company like "Tesla", the API returned a large number of mentions (33+). This made me realize that for companies with 200+ mentions, the pipeline could easily hit LLM output token limits or database payload limits. With more time, I would implement a pagination or chunking strategy, perhaps making iterative API calls to process search results in smaller batches before aggregating them into the final database update.
