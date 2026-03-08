@@ -1,0 +1,221 @@
+{
+  "name": "company-mention-monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": { 
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "REPLACE WITH YOUR GEMINI API KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{\n  JSON.stringify({\n    \"contents\": [\n      {\n        \"parts\": [\n          {\n            \"text\": \"You are a climate tech investment analyst. Search the web for recent news for the company: \" + $json.body.companyName + \". You MUST return your response EXCLUSIVELY as a valid JSON object. Do NOT use markdown. Do NOT use backticks.\\n\\nCRITICAL URL INSTRUCTION: For the 'url' field, you MUST provide the original, direct publisher URL or domain (e.g., 'https://www.reuters.com/...'). You are STRICTLY FORBIDDEN from using any URL that contains 'vertexaisearch', 'google.com', or 'grounding-api-redirect'. If you only have a redirect link, just provide the publisher's main website (e.g., 'https://www.bloomberg.com').\\n\\nUse this exact structure: {\\\"companyName\\\": \\\"\" + $json.body.companyName + \"\\\", \\\"searchDate\\\": \\\"YYYY-MM-DD\\\", \\\"totalMentionsFound\\\": 0, \\\"mentions\\\": [{\\\"headline\\\": \\\"String\\\", \\\"date\\\": \\\"String\\\", \\\"source\\\": \\\"String\\\", \\\"url\\\": \\\"String\\\", \\\"summary\\\": \\\"String\\\", \\\"sentiment\\\": \\\"Positive/Negative/Neutral\\\", \\\"relevance\\\": \\\"High/Medium/Low\\\"}], \\\"overallSentiment\\\": \\\"String\\\", \\\"keyThemes\\\": [\\\"Theme 1\\\"], \\\"dataReliabilityScore\\\": 85, \\\"qualityReasoning\\\": \\\"1 sentence reasoning.\\\"}\"\n          }\n        ]\n      }\n    ],\n    \"tools\": [\n      {\n        \"googleSearch\": {}\n      }\n    ]\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6e854d02-40cb-4abb-b2f8-fe6131f62bbb",
+      "name": "Call Gemini API",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fluna-monitor",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9635d883-5b6a-4789-bfc4-30006ab565dd",
+      "name": "Listen",
+      "webhookId": "231439b5-d182-4774-8ecf-cc333b808889"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Grab the raw text from response\nconst rawText = $input.first().json.candidates[0].content.parts[0].text;\n\n// Clean up any rogue markdown formatting\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n\n// Parse into JSON object\nconst parsedData = JSON.parse(cleanText);\n\n// Grab original recordId from the Webhook node\nconst recordId = $('Listen').first().json.body.recordId;\n\nreturn {\n  recordId: recordId,\n  mentions_output: parsedData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9a17da8d-46cf-45a9-ac59-dbf6a852c81d",
+      "name": "Extractor",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://bqsojtvwwmoozndjaflj.supabase.co/rest/v1/company_mentions?id=eq.{{ $json.recordId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apiKey",
+              "value": "REPLACE WITH YOUR SUPABASE APIKEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "=json",
+        "specifyBody": "json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{\n  JSON.stringify({\n    \"status\": \"Completed\",\n    \"mentions_output\": $json.mentions_output\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        112
+      ],
+      "id": "92068da6-5abc-428b-9155-a8a966a7b487",
+      "name": "Update Supabase"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://bqsojtvwwmoozndjaflj.supabase.co/rest/v1/company_mentions?id=eq.{{ $('Listen').first()?.json?.body?.recordId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apiKey",
+              "value": "REPLACE WITH YOUR SUPABASE APIKEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        -112
+      ],
+      "id": "256643b0-fe2e-4024-8641-37b1a93e07ec",
+      "name": "Update Supabase(Failed)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Grab original data from the Webhook\nconst recordId = $('Listen').first().json.body.recordId;\nconst companyName = $('Listen').first().json.body.companyName;\n\n// Grab the raw error string\nconst rawError = $input.first().json.error?.message || String($input.first().json.error) || \"Unknown error\";\n\n// 3. Clean the error using a Regex\nlet cleanMessage = rawError;\ntry {\n  const statusCode = rawError.match(/^\\d{3}/)?.[0] || \"API Error\";\n  const msgMatch = rawError.match(/\\\\?\"message\\\\?\":\\s*\\\\?\"([^\"\\\\]+)/);\n  \n  if (msgMatch && msgMatch[1]) {\n    cleanMessage = `Gemini API returned ${statusCode}: ${msgMatch[1]}`;\n  }\n} catch (e) {\n  cleanMessage = \"Gemini API returned an error.\";\n}\n\n// 4. Output EXACT JSON\nreturn {\n  id: recordId,\n  company_name: companyName,\n  status: \"Failed\",\n  error_message: cleanMessage\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        -112
+      ],
+      "id": "818a5b58-09af-4d1b-b38f-b50d781dcf3f",
+      "name": "Format Error Log"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Listen": {
+      "main": [
+        [
+          {
+            "node": "Call Gemini API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Gemini API": {
+      "main": [
+        [
+          {
+            "node": "Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extractor": {
+      "main": [
+        [
+          {
+            "node": "Update Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Error Log": {
+      "main": [
+        [
+          {
+            "node": "Update Supabase(Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2ba25f97-88a6-42e4-b9dc-fc25f31cbd43",
+  "meta": {
+    "instanceId": "5b4b1357417f7e6942c638a0307f6fec7040a2322307937b1e594928c6de8d51"
+  },
+  "id": "lQeC3NtZwpiiXnMF",
+  "tags": []
+}
