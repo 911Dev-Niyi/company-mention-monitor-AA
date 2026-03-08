@@ -29,13 +29,13 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    if (!SUPABASE_URL || !SUPABASE_KEY) {
+    if (!supabaseUrl || !supabaseKey) {
       console.error("Critical Error: Missing Supabase Environment Variables")
     }
 
-    // Handle repeated submissions by checking if {companyName}, has been searched within the last 7 days
-    const sevenDaysAgo = new Date(
-      Date.now() - 7 * 24 * 60 * 60 * 1000,
+    // Handle repeated submissions by checking if {companyName}, has been searched within the last 3 days
+    const threeDaysAgo = new Date(
+      Date.now() - 3 * 24 * 60 * 60 * 1000,
     ).toISOString();
 
     const { data: cachedData } = await supabase
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       .select("*")
       .ilike("company_name", companyName)
       .eq("status", "Completed")
-      .gte("updated_at", sevenDaysAgo)
+      .gte("updated_at", threeDaysAgo)
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();

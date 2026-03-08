@@ -6,11 +6,11 @@
         "method": "POST",
         "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         "sendHeaders": true,
-        "headerParameters": { 
+        "headerParameters": {
           "parameters": [
             {
               "name": "x-goog-api-key",
-              "value": "REPLACE WITH YOUR GEMINI API KEY"
+              "value": "YOUR API KEY"
             },
             {
               "name": "Content-Type",
@@ -26,14 +26,14 @@
             {}
           ]
         },
-        "jsonBody": "={{\n  JSON.stringify({\n    \"contents\": [\n      {\n        \"parts\": [\n          {\n            \"text\": \"You are a climate tech investment analyst. Search the web for recent news for the company: \" + $json.body.companyName + \". You MUST return your response EXCLUSIVELY as a valid JSON object. Do NOT use markdown. Do NOT use backticks.\\n\\nCRITICAL URL INSTRUCTION: For the 'url' field, you MUST provide the original, direct publisher URL or domain (e.g., 'https://www.reuters.com/...'). You are STRICTLY FORBIDDEN from using any URL that contains 'vertexaisearch', 'google.com', or 'grounding-api-redirect'. If you only have a redirect link, just provide the publisher's main website (e.g., 'https://www.bloomberg.com').\\n\\nUse this exact structure: {\\\"companyName\\\": \\\"\" + $json.body.companyName + \"\\\", \\\"searchDate\\\": \\\"YYYY-MM-DD\\\", \\\"totalMentionsFound\\\": 0, \\\"mentions\\\": [{\\\"headline\\\": \\\"String\\\", \\\"date\\\": \\\"String\\\", \\\"source\\\": \\\"String\\\", \\\"url\\\": \\\"String\\\", \\\"summary\\\": \\\"String\\\", \\\"sentiment\\\": \\\"Positive/Negative/Neutral\\\", \\\"relevance\\\": \\\"High/Medium/Low\\\"}], \\\"overallSentiment\\\": \\\"String\\\", \\\"keyThemes\\\": [\\\"Theme 1\\\"], \\\"dataReliabilityScore\\\": 85, \\\"qualityReasoning\\\": \\\"1 sentence reasoning.\\\"}\"\n          }\n        ]\n      }\n    ],\n    \"tools\": [\n      {\n        \"googleSearch\": {}\n      }\n    ]\n  })\n}}",
+        "jsonBody": "={{\n  JSON.stringify({\n    \"contents\": [\n      {\n        \"parts\": [\n          {\n            \"text\": \"You are a climate tech investment analyst. Search the web for recent news regarding the company: \" + $json.body.companyName + \" specifically in the context of climate tech, cleantech, sustainability, or green investment.\\n\\nYou MUST return your response EXCLUSIVELY as a valid JSON object. Do NOT use markdown. Do NOT use backticks.\\n\\nCRITICAL URL INSTRUCTION: For the 'url' field, you MUST provide the original, direct publisher URL or domain (e.g., 'https://www.reuters.com/...'). You are STRICTLY FORBIDDEN from using any URL that contains 'vertexaisearch', 'google.com', or 'grounding-api-redirect'. If you only have a redirect link, just provide the publisher's main website.\\n\\nCRITICAL SCORING INSTRUCTION: You must objectively calculate a 'dataReliabilityScore' (integer from 0 to 100) based on the journalistic authority of the sources found. Do not hardcode this value. Replace the 0 in the template with your calculated score.\\n\\nUse this exact structure: {\\\"companyName\\\": \\\"\" + $json.body.companyName + \"\\\", \\\"searchDate\\\": \\\"YYYY-MM-DD\\\", \\\"totalMentionsFound\\\": 0, \\\"mentions\\\": [{\\\"headline\\\": \\\"String\\\", \\\"date\\\": \\\"String\\\", \\\"source\\\": \\\"String\\\", \\\"url\\\": \\\"String\\\", \\\"summary\\\": \\\"String\\\", \\\"sentiment\\\": \\\"Positive/Negative/Neutral\\\", \\\"relevance\\\": \\\"High/Medium/Low\\\"}], \\\"overallSentiment\\\": \\\"String\\\", \\\"keyThemes\\\": [\\\"Theme 1\\\"], \\\"dataReliabilityScore\\\": 0, \\\"qualityReasoning\\\": \\\"1 sentence explaining why this score was given based on the sources.\\\"}\"\n          }\n        ]\n      }\n    ],\n    \"tools\": [\n      {\n        \"googleSearch\": {}\n      }\n    ]\n  })\n}}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        208,
-        0
+        192,
+        -16
       ],
       "id": "6e854d02-40cb-4abb-b2f8-fe6131f62bbb",
       "name": "Call Gemini API",
@@ -57,7 +57,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Grab the raw text from response\nconst rawText = $input.first().json.candidates[0].content.parts[0].text;\n\n// Clean up any rogue markdown formatting\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n\n// Parse into JSON object\nconst parsedData = JSON.parse(cleanText);\n\n// Grab original recordId from the Webhook node\nconst recordId = $('Listen').first().json.body.recordId;\n\nreturn {\n  recordId: recordId,\n  mentions_output: parsedData\n};"
+        "jsCode": "\nconst rawText = $input.first().json.candidates[0].content.parts[0].text;\n\n// Clean up any rogue markdown formatting\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n// Grab the raw text from \n// Parse into JSON object\nconst parsedData = JSON.parse(cleanText);\n\n// Grab original recordId from the Webhook node\nconst recordId = $('Listen').first().json.body.recordId;\n\nreturn {\n  recordId: recordId,\n  mentions_output: parsedData\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -78,7 +78,7 @@
           "parameters": [
             {
               "name": "apiKey",
-              "value": "REPLACE WITH YOUR SUPABASE APIKEY"
+              "value": "YOUR SUPABASE API KEY"
             },
             {
               "name": "Content-Type",
@@ -115,7 +115,7 @@
           "parameters": [
             {
               "name": "apiKey",
-              "value": "REPLACE WITH YOUR SUPABASE APIKEY"
+              "value": "YOUR SUPABASE API KEY"
             },
             {
               "name": "Content-Type",
@@ -212,7 +212,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "2ba25f97-88a6-42e4-b9dc-fc25f31cbd43",
+  "versionId": "11f40d06-3692-4a5c-a220-0e2687036cad",
   "meta": {
     "instanceId": "5b4b1357417f7e6942c638a0307f6fec7040a2322307937b1e594928c6de8d51"
   },
